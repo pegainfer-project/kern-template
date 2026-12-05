@@ -7,7 +7,7 @@ Conventions for agents working in a `kern-<model>` repository.
 - **Source of truth**: `model.toml`, `precision.toml`, `kernels.toml`, `source/`, and `scripts/` define the model package. Never commit build outputs (`build/`, `artifacts/`), machine-local `kern.toml`, or workflow runtime state (`.kern/`).
 - **Zero-JIT runtime**: `kern` loads standalone `.cubin` blobs strictly by SHA-256 and executes verified schema v7 manifests with no Python or JIT compiler at serving time.
 - **Prior art first**: Before writing a new kernel, search [`kern-atlas`](https://github.com/pegainfer-project/kern-atlas) and `kern/kernel_index/` for existing implementations or extraction recipes. Record copied or adapted files in `upstreams.json` and pinned submodules in `kernels.toml`.
-- **Reproducible builds**: Compile CUDA from the repo root with `-Xcicc --orig_src_path_name,<relpath>` so cubin hashes never depend on the clone path.
+- **Reproducible builds**: Compile CUDA via `scripts/build.py` (two-stage `-ptx` with `-Xcicc --orig_src_path_name,<relpath>`, stripping absolute repo-root prefixes from PTX `.file` directives before `-cubin`) so cubin hashes never depend on the clone or worktree path.
 - **Self-contained generator**: `scripts/gen.py` must run without importing `$KERN/tools` and emit valid `schema_version = 7` JSON verified by `kern verify`.
 
 ## Verification Gates

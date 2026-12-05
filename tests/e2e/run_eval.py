@@ -16,10 +16,26 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import importlib.util
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+
+
+def resolve_lm_eval_cmd() -> list[str]:
+    # Check sibling of sys.executable without .resolve() (uv venv python is a symlink).
+    sibling = Path(sys.executable).parent / "lm_eval"
+    if sibling.is_file():
+        return [str(sibling)]
+    on_path = shutil.which("lm_eval")
+    if on_path:
+        return [on_path]
+    if importlib.util.find_spec("lm_eval") is not None:
+        return [sys.executable, "-m", "lm_eval"]
+    raise SystemExit(
+        "`lm_eval` not found; install with `uv sync --extra eval` to run Level 2 benchmarks"
+    )
 
 
 def main() -> None:
@@ -33,8 +49,7 @@ def main() -> None:
     ap.add_argument("--out", default="results/eval.json")
     args = ap.parse_args()
 
-    if not shutil.which("lm_eval"):
-        raise SystemExit("`lm_eval` not found on PATH; install `lm-eval` to run Level 2 benchmarks")
+    lm_eval_cmd = resolve_lm_eval_cmd()
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -46,7 +61,7 @@ def main() -> None:
         f"num_concurrent={args.concurrent},tokenized_requests=False"
     )
     cmd = [
-        "lm_eval",
+        *lm_eval_cmd,
         "--model", "local-chat-completions",
         "--model_args", model_args,
         "--tasks", args.tasks,
